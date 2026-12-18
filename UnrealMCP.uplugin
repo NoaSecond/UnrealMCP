@@ -1,0 +1,42 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0.0 - UE5.7",
+	"EngineVersion": "5.7.0",
+	"FriendlyName": "UnrealMCP",
+	"Description": "Model Context Protocol (MCP) server plugin for Unreal Engine 5.7 providing semantic introspection and editor manipulation.",
+	"Category": "Editor",
+	"CreatedBy": "Noa Second",
+	"CreatedByURL": "https://noasecond.com",
+	"DocsURL": "https://github.com/NoaSecond/UnrealMCP/blob/main/README.md",
+	"MarketplaceURL": "",
+	"SupportURL": "https://github.com/NoaSecond/UnrealMCP",
+	"Icon": "Resources/Icon128.png",
+	"CanContainContent": true,
+	"EnabledByDefault": true,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "UnrealMCP",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit",
+			"PlatformAllowList": [
+				"Win64",
+				"Mac",
+				"Linux"
+			]
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true
+		},
+		{
+			"Name": "EditorScriptingUtilities",
+			"Enabled": true
+		}
+	]
+}
