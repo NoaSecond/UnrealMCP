@@ -749,6 +749,10 @@ TSharedPtr<FJsonObject> FUnrealMCPIndexer::SerializeEdGraph(UEdGraph* Graph)
 			{
 				PinObj->SetStringField(TEXT("defaultValue"), Pin->DefaultValue);
 			}
+			if (Pin->DefaultObject)
+			{
+				PinObj->SetStringField(TEXT("defaultObject"), Pin->DefaultObject->GetPathName());
+			}
 
 			TArray<TSharedPtr<FJsonValue>> LinkedArr;
 			for (UEdGraphPin* LinkedPin : Pin->LinkedTo)

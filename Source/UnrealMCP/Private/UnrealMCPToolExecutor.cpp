@@ -724,7 +724,8 @@ TArray<TSharedPtr<FJsonValue>> FUnrealMCPToolExecutor::GetToolDefinitions()
 		Props->SetObjectField(TEXT("asset_path"), MakePropertySchema(TEXT("string"), TEXT("Path to a UBlueprint or UMaterial asset.")));
 		Props->SetObjectField(TEXT("action"), MakePropertySchema(TEXT("string"), TEXT("Action: 'add_node', 'remove_node', 'connect_pins', 'disconnect_pins', 'break_all_links', 'move_node', 'set_pin_default', 'add_dispatcher', 'add_variable', 'remove_variable', 'add_function', or 'compile'.")));
 		Props->SetObjectField(TEXT("graph_name"), MakePropertySchema(TEXT("string"), TEXT("Blueprint graph name (defaults to EventGraph if omitted).")));
-		Props->SetObjectField(TEXT("node_type"), MakePropertySchema(TEXT("string"), TEXT("For add_node: Blueprint ('CallFunction', 'CallArrayFunction', 'CustomEvent', 'Branch', 'VariableGet', 'VariableSet', 'Comment', 'GetDataTableRow', 'BreakStruct', 'MakeStruct', 'DynamicCast', 'Self', 'Knot', 'Select', 'SpawnActorFromClass', 'AddDelegate', 'RemoveDelegate', 'ClearDelegate', 'CallDelegate', 'CreateDelegate', 'MacroInstance', 'CreateWidget') or Material expression class.")));
+		Props->SetObjectField(TEXT("node_type"), MakePropertySchema(TEXT("string"), TEXT("For add_node: Blueprint ('CallFunction', 'CallArrayFunction', 'CustomEvent', 'Branch', 'VariableGet', 'VariableSet', 'Comment', 'GetDataTableRow', 'BreakStruct', 'MakeStruct', 'DynamicCast', 'Self', 'Knot', 'Select', 'SpawnActorFromClass', 'AddDelegate', 'RemoveDelegate', 'ClearDelegate', 'CallDelegate', 'CreateDelegate', 'MacroInstance', 'CreateWidget', 'EnhancedInputAction') or Material expression class.")));
+		Props->SetObjectField(TEXT("input_action"), MakePropertySchema(TEXT("string"), TEXT("For EnhancedInputAction: UInputAction asset path (e.g. '/Game/Inputs/Actions/Camp/IA_QuitSystem.IA_QuitSystem').")));
 		Props->SetObjectField(TEXT("macro_name"), MakePropertySchema(TEXT("string"), TEXT("For MacroInstance: macro name (default 'ForEachLoop').")));
 		Props->SetObjectField(TEXT("macro_blueprint"), MakePropertySchema(TEXT("string"), TEXT("Optional macro library Blueprint path (defaults to StandardMacros).")));
 		Props->SetObjectField(TEXT("widget_class"), MakePropertySchema(TEXT("string"), TEXT("For CreateWidget: UUserWidget class path.")));
@@ -1541,6 +1542,38 @@ FMCPToolResult FUnrealMCPToolExecutor::ExecuteEditGraphNodes(const TSharedPtr<FJ
 					}
 				}
 				CreatedNode = CreateNode;
+			}
+			else if (NodeType.Equals(TEXT("EnhancedInputAction"), ESearchCase::IgnoreCase))
+			{
+				FString InputActionPath;
+				if (!Args->TryGetStringField(TEXT("input_action"), InputActionPath) || InputActionPath.IsEmpty())
+				{
+					return MakeToolError(TEXT("EnhancedInputAction requires 'input_action' (UInputAction asset path)."));
+				}
+				UObject* InputActionObj = StaticLoadObject(UObject::StaticClass(), nullptr, *InputActionPath);
+				if (!InputActionObj)
+				{
+					return MakeToolError(FString::Printf(TEXT("Failed to load UInputAction '%s'."), *InputActionPath));
+				}
+				UClass* EiaNodeClass = LoadClass<UK2Node>(nullptr, TEXT("/Script/InputBlueprintNodes.K2Node_EnhancedInputAction"));
+				if (!EiaNodeClass)
+				{
+					return MakeToolError(TEXT("Failed to load UK2Node_EnhancedInputAction class (is EnhancedInput plugin enabled?)."));
+				}
+				UK2Node* EiaNode = NewObject<UK2Node>(Graph, EiaNodeClass);
+				if (FObjectProperty* ActionProp = FindFProperty<FObjectProperty>(EiaNodeClass, TEXT("InputAction")))
+				{
+					ActionProp->SetObjectPropertyValue_InContainer(EiaNode, InputActionObj);
+				}
+				else
+				{
+					return MakeToolError(TEXT("Could not find 'InputAction' property on UK2Node_EnhancedInputAction."));
+				}
+				EiaNode->NodePosX = static_cast<int32>(PosX);
+				EiaNode->NodePosY = static_cast<int32>(PosY);
+				Graph->AddNode(EiaNode, true, false);
+				EiaNode->AllocateDefaultPins();
+				CreatedNode = EiaNode;
 			}
 			else if (NodeType.Equals(TEXT("Comment"), ESearchCase::IgnoreCase))
 			{
